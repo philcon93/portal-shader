@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Capture configured routes at desktop and mobile sizes.
- * Reuses a server on the configured base URL, otherwise starts the Vite app.
- * Always exits within the configured timeout.
+ * Capture every portal variant at desktop and phone sizes.
+ * Reuses a preview server on the configured base URL, otherwise builds and
+ * starts vite preview. Always exits within the configured timeout.
  */
-import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,12 +43,24 @@ async function waitForServer(url, deadline) {
   throw new Error(`Server at ${url} did not become ready`);
 }
 
-function startApp() {
-  const child = spawn("pnpm", ["dev", "--host", "127.0.0.1", "--port", "5173"], {
-    cwd: ROOT,
-    stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
-  });
+function ensureBuild() {
+  if (existsSync(join(ROOT, "dist/index.html"))) return;
+  const result = spawnSync("pnpm", ["build"], { cwd: ROOT, stdio: "inherit" });
+  if (result.status !== 0) {
+    throw new Error("pnpm build failed before screenshots");
+  }
+}
+
+function startPreview() {
+  const child = spawn(
+    "pnpm",
+    ["preview", "--host", "127.0.0.1", "--port", "4173", "--strictPort"],
+    {
+      cwd: ROOT,
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
+    },
+  );
   child.stdout?.on("data", () => {});
   child.stderr?.on("data", () => {});
   return child;
@@ -67,9 +79,13 @@ function stopApp(child) {
   }
 }
 
-function routeSlug(route) {
-  if (route === "/") return "home";
-  return route.replace(/^\//, "").replace(/[^\w.-]+/g, "-") || "home";
+async function waitForPortal(page, config) {
+  await page.waitForSelector("canvas", { timeout: 20000 });
+  await page.waitForFunction(
+    (attribute) => document.documentElement.getAttribute(attribute) === "true",
+    config.readyAttribute,
+    { timeout: 20000 },
+  );
 }
 
 async function capture(config) {
@@ -77,34 +93,30 @@ async function capture(config) {
   const outDir = join(ROOT, config.outDir);
   mkdirSync(outDir, { recursive: true });
 
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
+    const page = await browser.newPage();
+    await page.goto(config.baseUrl, { waitUntil: "domcontentloaded", timeout: 15000 });
+    await waitForPortal(page, config);
+
     for (const viewport of config.viewports) {
-      const context = await browser.newContext({
-        viewport: { width: viewport.width, height: viewport.height },
-      });
-      const page = await context.newPage();
-      for (const route of config.routes) {
-        const url = new URL(route, config.baseUrl).toString();
-        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
-        if (config.readySelector) {
-          await page.waitForSelector(config.readySelector, { timeout: 15000 });
-          await page.waitForFunction(
-            (selector) => {
-              const node = document.querySelector(selector);
-              return Boolean(node && "width" in node && node.width > 0);
-            },
-            config.readySelector,
-            { timeout: 15000 },
-          );
-          // First WebGL frames can lag behind canvas mount, especially at phone size.
-          await new Promise((resolve) => setTimeout(resolve, 2500));
-        }
-        const file = join(outDir, `${routeSlug(route)}-${viewport.name}.png`);
-        await page.screenshot({ path: file, fullPage: true });
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await waitForPortal(page, config);
+
+      for (const variant of config.variants) {
+        // Keys avoid Playwright waiting on a busy WebGL main thread during click.
+        await page.keyboard.press(variant.key);
+        await waitForPortal(page, config);
+        await page.waitForFunction(
+          (label) =>
+            document.querySelector('[role="tab"][aria-selected="true"]')?.textContent === label,
+          variant.tab,
+          { timeout: 10000 },
+        );
+        const file = join(outDir, `${variant.id}-${viewport.width}x${viewport.height}.png`);
+        await page.screenshot({ path: file, fullPage: false });
         process.stdout.write(`wrote ${file}\n`);
       }
-      await context.close();
     }
   } finally {
     await browser.close();
@@ -113,7 +125,7 @@ async function capture(config) {
 
 async function main() {
   const config = loadConfig();
-  const timeoutMs = Number(config.timeoutMs) || 90000;
+  const timeoutMs = Number(config.timeoutMs) || 180000;
   const deadline = Date.now() + timeoutMs;
   let started = null;
 
@@ -127,7 +139,8 @@ async function main() {
     await withTimeout(
       (async () => {
         if (!(await isReachable(config.baseUrl))) {
-          started = startApp();
+          ensureBuild();
+          started = startPreview();
           await waitForServer(config.baseUrl, deadline);
         }
         await capture(config);

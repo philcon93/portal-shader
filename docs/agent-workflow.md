@@ -16,13 +16,13 @@ That runs lint, typecheck, tests and build. CI runs the same command.
 pnpm screenshots
 ```
 
-Captures `/` at 1280×800 and 390×844 into `screenshots/` (gitignored). Reuses a server already on the configured base URL, otherwise starts Vite. Waits for the canvas ready signal. The script has a hard timeout so it cannot hang.
+Captures red, blue and green at 1280×800 and 390×844 into `screenshots-out/` (gitignored). Reuses a preview server already on the configured base URL, otherwise builds and starts `vite preview`. Waits for `data-portal-ready` after the portal mesh has rendered. The script has a hard timeout so it cannot hang.
 
 Check both widths before considering UI work done.
 
 ## Test readiness
 
-Wait for a component's ready signal (canvas width, visible heading, shared clock advancing) before asserting or sending the next event. Do not retry clicks or keypresses hoping the UI will catch up.
+Wait for `portalReady.current` / `data-portal-ready` after the portal mesh has rendered, then assert or send the next event. Do not retry clicks or keypresses hoping the UI will catch up.
 
 ## Flaky suites
 

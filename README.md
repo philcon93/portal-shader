@@ -89,7 +89,7 @@ pnpm run test:unit   # only the fast unit tests
 pnpm run test:watch  # rerun as you edit
 pnpm typecheck
 pnpm build
-pnpm screenshots     # 1280×800 and 390×844 captures
+pnpm screenshots     # red, blue and green at 1280×800 and 390×844
 ```
 
 The tests use [Vitest](https://vitest.dev) and come in two kinds:
@@ -105,6 +105,7 @@ The tests use [Vitest](https://vitest.dev) and come in two kinds:
 
 They do not compare exact pixel colours. Headless WebGL and a real GPU will not
 match, and the shaders animate every frame. `TEST_PLAN.md` has the full list.
+`TEST_PLAN-guardrails.md` lists the follow-up browser-test changes.
 
 ## License
 

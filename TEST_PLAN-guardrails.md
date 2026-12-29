@@ -1,105 +1,117 @@
-# Test plan: guardrails tooling
+# Guardrails test plan
 
-Junior engineers should implement these tests on a branch from `chore/guardrails`. Do not change the guardrail behaviour unless a test shows it is wrong.
+This plan is for the next engineer. Implement these browser-test changes on a
+branch from `chore/guardrails`. The app already exposes a readiness signal;
+do not change the shaders.
 
-Suggested layout: `scripts/check-commit-authors.test.mjs` and ESLint fixture files under `lint-fixtures/` that the unit tests lint in-process. Keep fixtures out of the default `pnpm lint` run.
+The current suite waits on canvas size and `values.time`, resends pointer
+events inside `expect.poll`, and leaves the shared clock running between tests.
+Those shortcuts make the browser project flake. The changes below make each
+test wait for a real first frame, fire input once, and start from a known
+state.
 
-## 1. Pre-push hook / author check script
+## Readiness signal
 
-Use a temporary git repo so tests do not rewrite this project's history. The production `commit-authors.json` allows only `13529653+philcon93@users.noreply.github.com`.
+`src/shared.ts` exports `portalReady.current`. `src/portal/Portal.tsx` sets it
+to `true` after the portal mesh has rendered a frame, and back to `false` on
+unmount. The same flag is mirrored on the document as
+`data-portal-ready="true"` so a preview page can wait for it too.
 
-| Case | Setup | Expected |
-| --- | --- | --- |
-| Allowed author | Commit with `user.email=13529653+philcon93@users.noreply.github.com` | Exit 0 |
-| Blocked author | Commit with any other email, e.g. `agent@example.com` | Exit 1, stderr names the SHA and email |
-| Mixed range | One allowed commit and one blocked commit | Exit 1 |
-| Empty range | `--range HEAD..HEAD` | Exit 0, reports 0 commits |
-| Pre-push allowed | Feed stdin `refs/heads/topic <allowed-sha> refs/heads/topic <zero-sha>` for a new branch whose unique commits (not already on a remote) are allowed | Exit 0 |
-| Pre-push new branch ignores remote history | New branch based on `main`, whose older commits have other author emails, plus one allowed new commit | Exit 0 |
-| Pre-push blocked | Same, but the new commit has a disallowed author | Exit 1 |
-| Pre-push delete | Local SHA is all zeros (branch delete) | Exit 0, nothing to check |
-| Config missing / empty list | `allowedAuthorEmails` missing or `[]` | Exit 1 |
+`mountApp()` in `src/App.test.tsx` should wait for that signal before returning:
 
-Also invoke `.githooks/pre-push` the way git does and assert the same pass/fail results.
-
-## 2. CI author-check invocation
-
-The workflow runs:
-
-```bash
-node scripts/check-commit-authors.mjs --range "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
-```
-
-Tests should prove:
-
-- `--range origin/main..<pr-head>` inspects **only** commits after the merge-base with the simulated base, not commits already on `main`.
-- A PR branch whose new commits are allowed passes even if `main` contains older commits with other author emails.
-- A PR branch that adds a commit with a disallowed author fails.
-- A GitHub-style merge commit (`HEAD` = merge of the PR into `main`, authored with a non-allowed email) is ignored when the range ends at the PR head SHA, and `--range` skips merge commits.
-- A missing `--range` value exits non-zero.
-
-Do not require GitHub Actions itself; invoke the same CLI the workflow uses.
-
-## 3. Lint bans fire on fixture snippets
-
-Lint each snippet with `eslint.config.mjs` and, for CSS, `stylelint.config.mjs`. Each bad snippet must report the named rule; the matching good snippet must be clean.
-
-### `as never`
-
-Bad: `const value = input as never;`
-Good: `const value = input as string;`
-
-### `as unknown as`
-
-Bad: `const value = input as unknown as string;`
-Good: `const value = String(input);`
-
-### leftover `console.log`
-
-Bad: `console.log("debug");`
-Good: `console.error("failed");` and `console.warn("deprecated");`
-
-### Invalid DOM nesting (`<div>` inside `<p>`)
-
-Bad:
-
-```tsx
-export function Bad() {
-  return (
-    <p>
-      Hello
-      <div>block</div>
-    </p>
-  );
+```ts
+async function mountApp() {
+  const screen = await render(<App />)
+  await expect.poll(() => portalReady.current).toBe(true)
+  return screen
 }
 ```
 
-Good:
+Import `portalReady` from `./shared`. Keep the canvas assertions in the mount
+test itself. Do not treat `values.time > 0` as readiness: the clock can tick
+before the portal mesh has drawn.
 
-```tsx
-export function Good() {
-  return (
-    <div>
-      <p>Hello</p>
-      <div>block</div>
-    </div>
-  );
-}
+Reset `portalReady` only through unmount. If a test remounts `<App />`, wait
+for the signal again.
+
+## Pointer events
+
+Hover, click and drag tests currently dispatch events from inside
+`expect.poll`. A poll retries the callback, so one test can send many
+`pointermove`, `pointerdown` and `pointerup` events.
+
+Change those tests so each event is sent once, then asserted:
+
+1. Wait until `mountApp()` reports ready.
+2. Send a single `pointermove` at the stage centre.
+3. Poll only the assertion, for example `values.hover > 0.2`.
+4. For a click, send one `pointerdown` and one `pointerup`, then assert that
+   some pulse `w` is greater than `0`.
+5. For a drag, hover once, reset pulses, then send `pointerdown`, one
+   `pointermove` about 40 px away, and `pointerup`. Assert every pulse `w`
+   stays at or below `0`.
+
+`sendPointer` should stay a helper that fires one event. It should not loop.
+
+## Reset `values.time`
+
+`values.time` lives in module state and keeps increasing while a canvas is
+mounted. `beforeEach` already resets hover, variant, pulses and the leva
+store. Also set `values.time = 0` and `values.flow = 0` there, after
+`cleanup()` in `afterEach` if a frame can still land.
+
+Pulse timing uses `values.time`. A leftover clock from the previous test can
+make a click look too soon or leave a stale pulse age.
+
+## Phone layout
+
+Keep the existing 390×844 test that the canvas, heading and `1 Red` tab stay
+mounted. Add a second assertion, or a new test, at that viewport:
+
+- The leva panel starts collapsed. The panel chrome may show the title
+  `Portal`, but the variant folders and orbit sliders should not be expanded.
+- The switcher and the caption do not overlap. Compare
+  `getBoundingClientRect()` for `.switcher` and `.caption` and assert the
+  rectangles are disjoint.
+
+Set the viewport to 390×844 before `mountApp()`, because the app reads
+`matchMedia('(max-width: 520px)')` on the first render to collapse the panel.
+
+## Repeat script
+
+`package.json` already has `test:repeat`, which defaults to five runs of
+`pnpm test`. Point the browser flake check at the browser project:
+
+```json
+"test:repeat": "node scripts/repeat.mjs 5 test:browser"
 ```
 
-Expect `validate-jsx-nesting/no-invalid-jsx-nesting` on the bad snippet.
+or keep the generic script and document `pnpm test:repeat 5 test:browser`.
+The browser suite must run five times and the script must exit non-zero on the
+first failure. Do not fold `pnpm screenshots` into this script or into
+`pnpm check`.
 
-### Stylelint `no-duplicate-selectors`
+## Out of scope
 
-Bad:
+- Do not add screenshot capture to the Vitest browser project.
+- Do not assert exact pixel colours.
+- `pnpm check` should keep running lint, typecheck, tests and build. After
+  these test changes it should still pass.
 
-```css
-body { color: red; }
-body { color: blue; }
-```
+## Optional tooling tests
 
-Good:
+These are extra checks for the author hook and lint bans. They are not
+required for the browser-test work above.
 
-```css
-body { color: red; }
-```
+Use a temporary git repo so tests do not rewrite this project's history. The
+production `commit-authors.json` allows only
+`13529653+philcon93@users.noreply.github.com`.
+
+- Allowed author exits 0; any other email exits 1 and names the SHA and email.
+- `--range origin/main..<pr-head>` inspects only commits after the merge-base.
+- A GitHub-style merge commit is ignored when the range ends at the PR head
+  SHA, and `--range` skips merge commits.
+- `.githooks/pre-push` matches the same pass/fail results as the CLI.
+- Lint fixtures for `as never`, `as unknown as`, leftover `console.log`,
+  `<div>` inside `<p>`, and Stylelint `no-duplicate-selectors` should fail on
+  the bad snippet and pass on the good one. Keep fixtures out of `pnpm lint`.

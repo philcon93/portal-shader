@@ -142,6 +142,7 @@ dist
 
 # Agent screenshots
 screenshots/
+screenshots-out/
 
 # Vite files
 vite.config.js.timestamp-*

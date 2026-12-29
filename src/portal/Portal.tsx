@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { DoubleSide, ShaderMaterial, type Mesh } from 'three'
 import { PORTAL_HEIGHT, PORTAL_WIDTH, type Variant } from '../settings'
-import { colors, createNoiseTexture, pulses, values } from '../shared'
+import { colors, createNoiseTexture, pulses, setPortalReady, values } from '../shared'
 import { fragmentShaders, vertexShader } from './shaders'
 
 export default function Portal({
@@ -39,6 +39,7 @@ export default function Portal({
 
   useEffect(
     () => () => {
+      setPortalReady(false)
       material.dispose()
       noise.dispose()
     },
@@ -54,6 +55,7 @@ export default function Portal({
     u.uRimGlow.value = values.rimGlow
     u.uDepth.value = values.depth
     u.uHover.value = values.hover
+    setPortalReady(true)
   })
 
   return (
