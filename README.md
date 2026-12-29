@@ -83,12 +83,16 @@ Each shader module owns these inputs. The panel writes plain numbers into
 ## Tests
 
 ```sh
+pnpm check           # lint, typecheck, tests and build
 pnpm test            # everything
 pnpm run test:unit   # only the fast unit tests
 pnpm run test:watch  # rerun as you edit
 pnpm typecheck
 pnpm build
+pnpm screenshots     # red, blue and green at 1280×800 and 390×844
 ```
+
+Lint configs, the author hook and CI come from [philcon93/dev-config](https://github.com/philcon93/dev-config).
 
 The tests use [Vitest](https://vitest.dev) and come in two kinds:
 
@@ -103,6 +107,7 @@ The tests use [Vitest](https://vitest.dev) and come in two kinds:
 
 They do not compare exact pixel colours. Headless WebGL and a real GPU will not
 match, and the shaders animate every frame. `TEST_PLAN.md` has the full list.
+`TEST_PLAN-guardrails.md` lists the follow-up browser-test changes.
 
 ## License
 

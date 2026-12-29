@@ -160,6 +160,19 @@ export const orbitSettings = { ...ORBIT_DEFAULTS }
 /** Set by the scene once the controls exist, so tests can read the live limits. */
 export const orbit = { controls: null as OrbitControls | null }
 
+/**
+ * True after the portal mesh has rendered a frame. Browser tests and the
+ * screenshot script wait for this instead of guessing from canvas size.
+ */
+export const portalReady = { current: false }
+
+export function setPortalReady(ready: boolean) {
+  portalReady.current = ready
+  if (typeof document === 'undefined') return
+  if (ready) document.documentElement.setAttribute('data-portal-ready', 'true')
+  else document.documentElement.removeAttribute('data-portal-ready')
+}
+
 export function applyOrbitSettings(controls: OrbitControls) {
   const azimuth = degreesToRadians(orbitSettings.azimuthLimitDeg)
   controls.enableDamping = true

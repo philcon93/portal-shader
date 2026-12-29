@@ -1,0 +1,15 @@
+{
+  "baseUrl": "http://127.0.0.1:4173",
+  "outDir": "screenshots-out",
+  "timeoutMs": 180000,
+  "readyAttribute": "data-portal-ready",
+  "variants": [
+    { "id": "red", "key": "1", "tab": "1 Red" },
+    { "id": "blue", "key": "2", "tab": "2 Blue" },
+    { "id": "green", "key": "3", "tab": "3 Green" }
+  ],
+  "viewports": [
+    { "name": "desktop", "width": 1280, "height": 800 },
+    { "name": "mobile", "width": 390, "height": 844 }
+  ]
+}
