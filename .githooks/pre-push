@@ -1,0 +1,5 @@
+#!/bin/sh
+# Reject pushes that include commits whose author email is not allowed.
+set -eu
+ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+exec node "$ROOT/scripts/check-commit-authors.mjs" --pre-push

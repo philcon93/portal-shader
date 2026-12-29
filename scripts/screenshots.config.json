@@ -1,0 +1,11 @@
+{
+  "baseUrl": "http://127.0.0.1:5173",
+  "outDir": "screenshots",
+  "timeoutMs": 90000,
+  "routes": ["/"],
+  "readySelector": "canvas",
+  "viewports": [
+    { "name": "desktop", "width": 1280, "height": 800 },
+    { "name": "mobile", "width": 390, "height": 844 }
+  ]
+}

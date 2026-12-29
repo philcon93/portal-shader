@@ -83,11 +83,13 @@ Each shader module owns these inputs. The panel writes plain numbers into
 ## Tests
 
 ```sh
+pnpm check           # lint, typecheck, tests and build
 pnpm test            # everything
 pnpm run test:unit   # only the fast unit tests
 pnpm run test:watch  # rerun as you edit
 pnpm typecheck
 pnpm build
+pnpm screenshots     # 1280×800 and 390×844 captures
 ```
 
 The tests use [Vitest](https://vitest.dev) and come in two kinds:
