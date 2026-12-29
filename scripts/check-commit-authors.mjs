@@ -53,7 +53,7 @@ function parseArgs(argv) {
 
 function commitsFromRange(range) {
   if (!range) throw new Error("--range requires a git revision range");
-  const out = git(["rev-list", "--reverse", range]);
+  const out = git(["rev-list", "--reverse", "--no-merges", range]);
   return out ? out.split("\n").filter(Boolean) : [];
 }
 

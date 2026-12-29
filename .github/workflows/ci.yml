@@ -24,7 +24,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check commit authors
         if: github.event_name == 'pull_request'
-        run: node scripts/check-commit-authors.mjs --range "origin/${{ github.base_ref }}..HEAD"
+        run: node scripts/check-commit-authors.mjs --range "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
       - name: Install Google Chrome
         uses: browser-actions/setup-chrome@v1
       - run: pnpm check

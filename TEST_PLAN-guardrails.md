@@ -27,14 +27,15 @@ Also invoke `.githooks/pre-push` the way git does and assert the same pass/fail 
 The workflow runs:
 
 ```bash
-node scripts/check-commit-authors.mjs --range "origin/${{ github.base_ref }}..HEAD"
+node scripts/check-commit-authors.mjs --range "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
 ```
 
 Tests should prove:
 
-- `--range origin/main..HEAD` inspects **only** commits after the merge-base with the simulated base, not commits already on `main`.
+- `--range origin/main..<pr-head>` inspects **only** commits after the merge-base with the simulated base, not commits already on `main`.
 - A PR branch whose new commits are allowed passes even if `main` contains older commits with other author emails.
 - A PR branch that adds a commit with a disallowed author fails.
+- A GitHub-style merge commit (`HEAD` = merge of the PR into `main`, authored with a non-allowed email) is ignored when the range ends at the PR head SHA, and `--range` skips merge commits.
 - A missing `--range` value exits non-zero.
 
 Do not require GitHub Actions itself; invoke the same CLI the workflow uses.
