@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changed and why. -->
+<!-- What changed and why. Shared lint, hooks and CI come from philcon93/dev-config. -->
 
 ## Automated checks
 

@@ -83,10 +83,10 @@ Set the viewport to 390×844 before `mountApp()`, because the app reads
 `pnpm test`. Point the browser flake check at the browser project:
 
 ```json
-"test:repeat": "node scripts/repeat.mjs 5 test:browser"
+"test:repeat": "guardrails repeat 5 test:browser"
 ```
 
-or keep the generic script and document `pnpm test:repeat 5 test:browser`.
+or keep the generic script and document `pnpm test:repeat`.
 The browser suite must run five times and the script must exit non-zero on the
 first failure. Do not fold `pnpm screenshots` into this script or into
 `pnpm check`.
@@ -98,20 +98,8 @@ first failure. Do not fold `pnpm screenshots` into this script or into
 - `pnpm check` should keep running lint, typecheck, tests and build. After
   these test changes it should still pass.
 
-## Optional tooling tests
+## Shared tooling
 
-These are extra checks for the author hook and lint bans. They are not
-required for the browser-test work above.
-
-Use a temporary git repo so tests do not rewrite this project's history. The
-production `commit-authors.json` allows only
-`13529653+philcon93@users.noreply.github.com`.
-
-- Allowed author exits 0; any other email exits 1 and names the SHA and email.
-- `--range origin/main..<pr-head>` inspects only commits after the merge-base.
-- A GitHub-style merge commit is ignored when the range ends at the PR head
-  SHA, and `--range` skips merge commits.
-- `.githooks/pre-push` matches the same pass/fail results as the CLI.
-- Lint fixtures for `as never`, `as unknown as`, leftover `console.log`,
-  `<div>` inside `<p>`, and Stylelint `no-duplicate-selectors` should fail on
-  the bad snippet and pass on the good one. Keep fixtures out of `pnpm lint`.
+Author checks, hooks, lint fixtures and lint-guardrail tests live in
+[philcon93/dev-config](https://github.com/philcon93/dev-config). This repo
+keeps `commit-authors.json` and the portal browser tests above.

@@ -92,6 +92,8 @@ pnpm build
 pnpm screenshots     # red, blue and green at 1280×800 and 390×844
 ```
 
+Lint configs, the author hook and CI come from [philcon93/dev-config](https://github.com/philcon93/dev-config).
+
 The tests use [Vitest](https://vitest.dev) and come in two kinds:
 
 - **Unit tests** (`*.test.ts`) cover the settings helpers, camera framing, the
