@@ -21,7 +21,8 @@ main {
   overflow: hidden;
 }
 
-.stage {
+.stage,
+.stage canvas {
   cursor: grab;
   touch-action: none;
 }

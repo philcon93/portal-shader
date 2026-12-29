@@ -14,13 +14,14 @@ pnpm install
 pnpm dev
 ```
 
-- Move the pointer to look through the window. The camera shifts, so the frame
-  and the far side of the membrane slide against each other.
+- Drag to orbit the window. The camera stays in front of the wall, with a slow
+  glide and no pan. Scroll or pinch to zoom, within a short range.
 - Hover the opening to brighten the rim. Click it to send a ring across the wall.
+  A drag does not count as a click.
 - Use the buttons, or keys 1, 2 and 3, to change portal. The leva panel has the
-  same choice, plus a folder of controls for each variant.
+  same choice, a folder of controls for each variant, and the orbit limits.
 - On a narrow screen the panel starts collapsed, and one doorway is shown at a
-  time.
+  time. Touch drag and pinch work at 390 px.
 
 ## How it is made
 
@@ -55,6 +56,7 @@ depth for each pixel, which hides banding between steps.
 | `src/portal/green.ts` | The arcane veil |
 | `src/portal/Portal.tsx` | The opening mesh, material and noise texture |
 | `src/scene/Room.tsx` | The wall, floor, frame and lights |
+| `src/scene/OrbitRig.tsx` | Damped orbit controls and their limits |
 | `src/scene/PortalScene.tsx` | The canvas, camera and bloom |
 | `src/shared.ts` | The clock, pointer, pulses and values the shaders read |
 | `src/settings.ts` | Defaults and the small helpers that do not need a GPU |
@@ -95,8 +97,9 @@ The tests use [Vitest](https://vitest.dev) and come in two kinds:
 - **Browser tests** (`*.test.tsx`) run in headless Google Chrome, which must be
   installed. They check that the canvas mounts, the caption, switcher and panel
   appear, the controls change the shared settings, the buttons and keys change
-  portal, and pointer hover and click reach the opening. They also check a
-  390 px layout.
+  portal, pointer hover and click reach the opening, a drag does not pulse, and
+  the orbit controls are damped, unpanned and clamped. They also check a 390 px
+  layout.
 
 They do not compare exact pixel colours. Headless WebGL and a real GPU will not
 match, and the shaders animate every frame. `TEST_PLAN.md` has the full list.

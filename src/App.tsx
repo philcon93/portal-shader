@@ -3,10 +3,11 @@ import { Leva, useControls } from 'leva'
 import { useEffect, useRef, useState } from 'react'
 import type { Mesh } from 'three'
 import PortalScene from './scene/PortalScene'
-import { VARIANTS, VARIANT_DEFAULTS, isVariant, variantFromKey, type Variant } from './settings'
+import { ORBIT_DEFAULTS, VARIANTS, VARIANT_DEFAULTS, isVariant, variantFromKey, type Variant } from './settings'
 import {
   applyVariant,
   attachInput,
+  orbitSettings,
   reducedMotion,
   variantColors,
   variantValues,
@@ -106,6 +107,40 @@ export default function App() {
     return () => query.removeEventListener('change', update)
   }, [])
 
+  const orbitControls = useControls('Orbit', {
+    dampingFactor: {
+      value: ORBIT_DEFAULTS.dampingFactor,
+      min: 0.02,
+      max: 0.2,
+      step: 0.005,
+      label: 'damping',
+    },
+    rotateSpeed: { value: ORBIT_DEFAULTS.rotateSpeed, min: 0.1, max: 1.2, step: 0.01, label: 'rotate speed' },
+    zoomSpeed: { value: ORBIT_DEFAULTS.zoomSpeed, min: 0.1, max: 1.2, step: 0.01, label: 'zoom speed' },
+    azimuthLimitDeg: {
+      value: ORBIT_DEFAULTS.azimuthLimitDeg,
+      min: 10,
+      max: 60,
+      step: 1,
+      label: 'azimuth limit',
+    },
+    minPolarDeg: { value: ORBIT_DEFAULTS.minPolarDeg, min: 55, max: 85, step: 1, label: 'min polar' },
+    maxPolarDeg: { value: ORBIT_DEFAULTS.maxPolarDeg, min: 90, max: 110, step: 1, label: 'max polar' },
+    minDistance: { value: ORBIT_DEFAULTS.minDistance, min: 2.4, max: 4.2, step: 0.05, label: 'min distance' },
+    maxDistance: { value: ORBIT_DEFAULTS.maxDistance, min: 6.2, max: 9, step: 0.05, label: 'max distance' },
+  }, { collapsed: true })
+
+  useEffect(() => {
+    orbitSettings.dampingFactor = orbitControls.dampingFactor
+    orbitSettings.rotateSpeed = orbitControls.rotateSpeed
+    orbitSettings.zoomSpeed = orbitControls.zoomSpeed
+    orbitSettings.azimuthLimitDeg = orbitControls.azimuthLimitDeg
+    orbitSettings.minPolarDeg = orbitControls.minPolarDeg
+    orbitSettings.maxPolarDeg = orbitControls.maxPolarDeg
+    orbitSettings.minDistance = orbitControls.minDistance
+    orbitSettings.maxDistance = orbitControls.maxDistance
+  }, [orbitControls])
+
   useEffect(() => {
     applyVariant(variant)
   }, [variant])
@@ -154,7 +189,7 @@ export default function App() {
       </div>
       <div className="caption">
         <h1>Portal walls</h1>
-        <p>Move to look through the window. Keys 1, 2 and 3 change the membrane.</p>
+        <p>Drag to orbit the window. Keys 1, 2 and 3 change the membrane.</p>
       </div>
       <Leva
         collapsed={{ collapsed: panelCollapsed, onChange: setPanelCollapsed }}

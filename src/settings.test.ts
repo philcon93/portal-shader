@@ -7,9 +7,11 @@ import {
   STEPS,
   VARIANTS,
   VARIANT_DEFAULTS,
+  ORBIT_DEFAULTS,
   cameraDistanceForAspect,
   cameraZoomForAspect,
   clamp,
+  degreesToRadians,
   isVariant,
   pointerToNdc,
   variantFromKey,
@@ -78,6 +80,20 @@ it('keeps each variant inside the leva ranges', () => {
       expect(colour).toMatch(/^#[0-9a-fA-F]{6}$/)
     }
   }
+})
+
+it('keeps the orbit defaults damped, unpanned and clamped', () => {
+  expect(ORBIT_DEFAULTS.dampingFactor).toBeGreaterThan(0)
+  expect(ORBIT_DEFAULTS.dampingFactor).toBeLessThanOrEqual(0.08)
+  expect(ORBIT_DEFAULTS.rotateSpeed).toBeLessThan(1)
+  expect(ORBIT_DEFAULTS.zoomSpeed).toBeLessThan(1)
+  expect(ORBIT_DEFAULTS.azimuthLimitDeg).toBe(35)
+  expect(ORBIT_DEFAULTS.minPolarDeg).toBeGreaterThan(55)
+  expect(ORBIT_DEFAULTS.maxPolarDeg).toBeLessThan(110)
+  expect(ORBIT_DEFAULTS.minPolarDeg).toBeLessThan(ORBIT_DEFAULTS.maxPolarDeg)
+  expect(ORBIT_DEFAULTS.minDistance).toBeLessThan(cameraDistanceForAspect(1.6))
+  expect(ORBIT_DEFAULTS.maxDistance).toBeGreaterThan(cameraDistanceForAspect(0.46))
+  expect(degreesToRadians(180)).toBeCloseTo(Math.PI)
 })
 
 it('keeps the shader constants laptop-friendly', () => {

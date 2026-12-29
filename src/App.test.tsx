@@ -4,7 +4,7 @@ import { page } from 'vitest/browser'
 import { cleanup, render } from 'vitest-browser-react'
 import App from './App'
 import { VARIANT_DEFAULTS } from './settings'
-import { active, applyVariant, colors, pulses, settings, values } from './shared'
+import { active, applyVariant, colors, orbit, pulses, settings, values } from './shared'
 import './style.css'
 
 beforeEach(async () => {
@@ -38,17 +38,20 @@ function stageCentre() {
   }
 }
 
-function sendPointer(type: 'pointermove' | 'pointerdown') {
+function sendPointer(
+  type: 'pointermove' | 'pointerdown' | 'pointerup',
+  shift = { x: 0, y: 0 },
+) {
   const { stage, clientX, clientY } = stageCentre()
-  stage.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      clientX,
-      clientY,
-      pointerType: 'mouse',
-      buttons: type === 'pointerdown' ? 1 : 0,
-    }),
-  )
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    clientX: clientX + shift.x,
+    clientY: clientY + shift.y,
+    pointerType: 'mouse',
+    buttons: type === 'pointerdown' ? 1 : 0,
+  })
+  if (type === 'pointerup') window.dispatchEvent(event)
+  else stage.dispatchEvent(event)
 }
 
 it('mounts the canvas', async () => {
@@ -63,7 +66,7 @@ it('mounts the canvas', async () => {
 it('shows the caption, switcher and panel', async () => {
   const screen = await mountApp()
   await expect.element(screen.getByRole('heading', { name: 'Portal walls' })).toBeVisible()
-  await expect.element(screen.getByText(/Move to look through the window/)).toBeVisible()
+  await expect.element(screen.getByText(/Drag to orbit the window/)).toBeVisible()
   await expect.element(screen.getByRole('tab', { name: '1 Red' })).toBeVisible()
   await expect.element(screen.getByRole('tab', { name: '2 Blue' })).toBeVisible()
   await expect.element(screen.getByRole('tab', { name: '3 Green' })).toBeVisible()
@@ -110,11 +113,46 @@ it('stores a pulse when the portal is clicked', async () => {
     .poll(
       () => {
         sendPointer('pointerdown')
+        sendPointer('pointerup')
         return pulses.some((pulse) => pulse.w > 0)
       },
       { timeout: 5000 },
     )
     .toBe(true)
+})
+
+it('does not pulse when the pointer is dragged', async () => {
+  await mountApp()
+  await expect
+    .poll(
+      () => {
+        sendPointer('pointermove')
+        return values.hover
+      },
+      { timeout: 5000 },
+    )
+    .toBeGreaterThan(0.2)
+  for (const pulse of pulses) pulse.set(0, 0, 0, -100)
+  sendPointer('pointerdown')
+  sendPointer('pointermove', { x: 40, y: 0 })
+  sendPointer('pointerup', { x: 40, y: 0 })
+  expect(pulses.every((pulse) => pulse.w < 0)).toBe(true)
+})
+
+it('configures orbit controls with damping, no pan and clamped ranges', async () => {
+  await mountApp()
+  await expect.poll(() => orbit.controls).not.toBeNull()
+  const controls = orbit.controls!
+  expect(controls.enableDamping).toBe(true)
+  expect(controls.dampingFactor).toBeLessThanOrEqual(0.08)
+  expect(controls.enablePan).toBe(false)
+  expect(controls.minAzimuthAngle).toBeCloseTo((-35 * Math.PI) / 180)
+  expect(controls.maxAzimuthAngle).toBeCloseTo((35 * Math.PI) / 180)
+  expect(controls.minPolarAngle).toBeGreaterThan(1)
+  expect(controls.maxPolarAngle).toBeLessThan(2)
+  expect(controls.minDistance).toBeGreaterThan(2)
+  expect(controls.maxDistance).toBeLessThan(9)
+  expect(controls.minDistance).toBeLessThan(controls.maxDistance)
 })
 
 it('keeps the canvas mounted at phone width', async () => {

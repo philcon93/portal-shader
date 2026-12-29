@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  optimizeDeps: { include: ['three/addons/controls/OrbitControls.js'] },
   // three.js is large by nature.
   build: { chunkSizeWarningLimit: 1500 },
   test: {

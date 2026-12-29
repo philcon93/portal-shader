@@ -11,14 +11,18 @@ import {
   Vector3,
   Vector4,
 } from 'three'
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   NOISE_SIZE,
+  ORBIT_DEFAULTS,
+  ORBIT_TARGET,
   PORTAL_HEIGHT,
   PORTAL_WIDTH,
   PULSES,
   VARIANT_DEFAULTS,
   cameraDistanceForAspect,
   cameraZoomForAspect,
+  degreesToRadians,
   pointerToNdc,
   type Variant,
 } from './settings'
@@ -147,23 +151,41 @@ export function createNoiseTexture() {
 }
 
 export const camera = new PerspectiveCamera(40, 1, 0.1, 40)
-camera.position.set(0, 0.16, cameraDistanceForAspect(1))
-camera.lookAt(0, 0.12, 0)
+camera.position.set(0, ORBIT_TARGET[1], cameraDistanceForAspect(1))
+camera.lookAt(...ORBIT_TARGET)
+
+/** Live orbit settings. The leva panel writes here and the rig copies them across. */
+export const orbitSettings = { ...ORBIT_DEFAULTS }
+
+/** Set by the scene once the controls exist, so tests can read the live limits. */
+export const orbit = { controls: null as OrbitControls | null }
+
+export function applyOrbitSettings(controls: OrbitControls) {
+  const azimuth = degreesToRadians(orbitSettings.azimuthLimitDeg)
+  controls.enableDamping = true
+  controls.dampingFactor = orbitSettings.dampingFactor
+  controls.rotateSpeed = orbitSettings.rotateSpeed
+  controls.zoomSpeed = orbitSettings.zoomSpeed
+  controls.enablePan = false
+  controls.minAzimuthAngle = -azimuth
+  controls.maxAzimuthAngle = azimuth
+  controls.minPolarAngle = degreesToRadians(orbitSettings.minPolarDeg)
+  controls.maxPolarAngle = degreesToRadians(orbitSettings.maxPolarDeg)
+  controls.minDistance = orbitSettings.minDistance
+  controls.maxDistance = orbitSettings.maxDistance
+  controls.target.set(...ORBIT_TARGET)
+}
 
 const raycaster = new Raycaster()
 const pointer = new Vector2()
 const ndc = new Vector2()
 const hit = new Vector3()
 const localHit = new Vector3()
-const look = new Vector3(0, 0.12, 0)
 let hoverTarget = 0
 let nextPulse = 0
 let lastPulseAt = -100
-let parallaxX = 0
-let parallaxY = 0
-let targetParallaxX = 0
-let targetParallaxY = 0
-let baseDistance = cameraDistanceForAspect(1)
+let press: { x: number; y: number; dragged: boolean } | null = null
+const DRAG_PIXELS = 8
 
 function hitPortal(portal: Mesh) {
   const found = raycaster.intersectObject(portal, false)[0]
@@ -184,15 +206,13 @@ function addPulse(x: number, y: number, force: boolean) {
   lastPulseAt = values.time
 }
 
-/** Hooks parallax, hover and pulses up to the stage that covers the canvas. */
+/** Hooks hover and click pulses up to the stage. Orbit owns the camera. */
 export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) {
   const setPointer = (event: PointerEvent) => {
     const rect = element.getBoundingClientRect()
     const mapped = pointerToNdc(event.clientX, event.clientY, rect)
     ndc.set(mapped.x, mapped.y)
     pointer.copy(ndc)
-    targetParallaxX = mapped.x
-    targetParallaxY = mapped.y
     raycaster.setFromCamera(pointer, camera)
     const portal = getPortal()
     const local = portal ? hitPortal(portal) : null
@@ -201,29 +221,38 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
   }
 
   const onMove = (event: PointerEvent) => {
-    const local = setPointer(event)
-    if (local && event.buttons > 0) addPulse(local.x, local.y, false)
+    setPointer(event)
+    if (!press) return
+    const dx = event.clientX - press.x
+    const dy = event.clientY - press.y
+    if (dx * dx + dy * dy > DRAG_PIXELS * DRAG_PIXELS) press.dragged = true
   }
 
   const onDown = (event: PointerEvent) => {
+    press = { x: event.clientX, y: event.clientY, dragged: false }
+    setPointer(event)
+  }
+
+  const onUp = (event: PointerEvent) => {
     const local = setPointer(event)
-    if (local) addPulse(local.x, local.y, true)
+    const click = press && !press.dragged
+    press = null
+    if (click && local) addPulse(local.x, local.y, true)
   }
 
   const onLeave = () => {
     hoverTarget = 0
-    targetParallaxX = 0
-    targetParallaxY = 0
   }
 
   element.addEventListener('pointermove', onMove)
   element.addEventListener('pointerdown', onDown)
   element.addEventListener('pointerleave', onLeave)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
 
   const resize = new ResizeObserver(() => {
     const aspect = element.clientWidth / Math.max(1, element.clientHeight)
     camera.aspect = aspect
-    baseDistance = cameraDistanceForAspect(aspect)
     camera.zoom = cameraZoomForAspect()
     camera.updateProjectionMatrix()
   })
@@ -235,21 +264,14 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
       values.time += dt
       values.flow += dt * settings.speed
       values.hover += (hoverTarget - values.hover) * Math.min(1, dt * 8)
-
-      const ease = reducedMotion ? 1 : Math.min(1, dt * 4.5)
-      parallaxX += (targetParallaxX - parallaxX) * ease
-      parallaxY += (targetParallaxY - parallaxY) * ease
-
-      const drift = reducedMotion ? 0 : Math.sin(values.time * 0.17) * 0.03
-      camera.position.set(parallaxX * 0.42 + drift, 0.16 + parallaxY * 0.22, baseDistance)
-      camera.lookAt(look)
-      camera.updateMatrixWorld()
     },
     dispose() {
       resize.disconnect()
       element.removeEventListener('pointermove', onMove)
       element.removeEventListener('pointerdown', onDown)
       element.removeEventListener('pointerleave', onLeave)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
     },
   }
 }

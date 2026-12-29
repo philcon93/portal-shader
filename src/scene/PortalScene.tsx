@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import Portal from '../portal/Portal'
 import { BLOOM_RADIUS, BLOOM_THRESHOLD, type Variant } from '../settings'
 import { camera, settings } from '../shared'
+import OrbitRig from './OrbitRig'
 import Room from './Room'
 
 function Effects() {
@@ -65,6 +66,7 @@ export default function PortalScene({
     >
       <Room />
       <Portal variant={variant} meshRef={onPortal} />
+      <OrbitRig />
       <Effects />
     </Canvas>
   )

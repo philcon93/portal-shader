@@ -13,6 +13,24 @@ export const PORTAL_HEIGHT = 2.02
 export const BLOOM_RADIUS = 0.48
 export const BLOOM_THRESHOLD = 0.9
 
+/** Orbit limits. Angles are degrees so the leva panel can show them directly. */
+export const ORBIT_DEFAULTS = {
+  dampingFactor: 0.06,
+  rotateSpeed: 0.42,
+  zoomSpeed: 0.5,
+  azimuthLimitDeg: 35,
+  minPolarDeg: 74,
+  maxPolarDeg: 96,
+  minDistance: 3.4,
+  maxDistance: 7.4,
+}
+
+export const ORBIT_TARGET: [number, number, number] = [0, 0.18, 0]
+
+export function degreesToRadians(degrees: number) {
+  return (degrees * Math.PI) / 180
+}
+
 export const VARIANTS = ['red', 'blue', 'green'] as const
 export type Variant = (typeof VARIANTS)[number]
 

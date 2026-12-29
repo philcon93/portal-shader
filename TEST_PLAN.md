@@ -79,7 +79,16 @@ These helpers are pure and do not need a GPU.
    - bloom is between `0` and `1.5`
    - Each colour is a `#rrggbb` string
 
-9. **Shader constants stay laptop-friendly**
+9. **Orbit defaults stay damped, slow and clamped**
+   - `ORBIT_DEFAULTS.dampingFactor` is greater than 0 and at most `0.08`
+   - rotate speed and zoom speed are both less than `1`
+   - azimuth limit is `35` degrees
+   - min polar is above `55` and max polar is below `110`, and min is less than max
+   - min distance is less than the desktop camera distance
+   - max distance is greater than the 390 px camera distance
+   - `degreesToRadians(180)` is about `Math.PI`
+
+10. **Shader constants stay laptop-friendly**
    - `STEPS` is `28`
    - `NOISE_SIZE` is `64`
    - `PULSES` is `6`
@@ -87,20 +96,20 @@ These helpers are pure and do not need a GPU.
 
 File: `src/shared.test.ts`
 
-10. **`createNoiseTexture` is a seeded 64³ volume**
+11. **`createNoiseTexture` is a seeded 64³ volume**
     - Size is `64 × 64 × 64`
     - Format is red, filters are linear, wrapping repeats
     - Two calls produce the same first 16 bytes
     - Dispose both textures after the assertion
 
-11. **Shared settings start on the red portal**
+12. **Shared settings start on the red portal**
     - `active.variant` is `red`
     - `values.distortion`, `pattern`, `rimGlow` and `depth` match the red defaults
     - `settings.bloom` matches the red bloom
     - `colors.outer`, `inner`, `accent` and `rim` match the red hex values
     - `pulses` has length `PULSES`, and each `w` starts at `-100`
 
-12. **`applyVariant` copies another variant into the active values**
+13. **`applyVariant` copies another variant into the active values**
     - After `applyVariant('blue')`, the active variant, bloom and inner colour
       match the blue defaults
 
@@ -129,7 +138,7 @@ Unmount after each test so only one canvas is alive.
 
 2. **The caption, switcher and panel are present**
    - Heading `Portal walls` is visible
-   - The hint text `Move to look through the window` is visible
+   - The hint text `Drag to orbit the window` is visible
    - Tabs `1 Red`, `2 Blue` and `3 Green` are visible
    - The leva title `Portal` is visible
 
@@ -151,10 +160,24 @@ Unmount after each test so only one canvas is alive.
    - After a short poll, `values.hover` is greater than `0.2`
 
 6. **A click stores a pulse**
-   - Dispatch `pointerdown` at the centre of `.stage`
+   - Dispatch `pointerdown` and then `pointerup` at the centre of `.stage`
    - At least one entry in `pulses` has `w` greater than `0`
 
-7. **A phone-width layout keeps the canvas and switcher mounted**
+7. **A drag does not store a pulse**
+   - After the centre of the stage hits the portal, press, move about 40 px,
+     and release
+   - Every pulse `w` stays at or below `0`
+
+8. **Orbit controls are damped, unpanned and clamped**
+   - After the canvas mounts, the live controls exist
+   - `enableDamping` is true and `dampingFactor` is at most `0.08`
+   - `enablePan` is false
+   - azimuth limits are about `-35°` and `35°`
+   - polar limits stay between `1` and `2` radians
+   - min distance is greater than `2` and less than max distance, and max
+     distance is less than `9`
+
+9. **A phone-width layout keeps the canvas and switcher mounted**
    - Set the browser viewport to `390 × 844`
    - The canvas is still present and wider than 300 px
    - The heading `Portal walls` is still visible
@@ -194,8 +217,12 @@ These stay manual because they are about look and feel:
   and parallax are spread across the whole opening
 - Buttons, keys 1, 2 and 3, and the leva portal select all change the wall
 - Each variant keeps its own leva folder
-- Pointer parallax shifts the view through the window
-- Hover brightens the rim; click sends a ring across the opening
+- Drag orbits the camera slowly, and the motion glides to a stop
+- The camera cannot swing behind the wall, drop under the floor, pan, or zoom
+  through the frame
+- Hover brightens the rim; a click sends a ring across the opening, and a drag
+  does not
 - 390 px width: one doorway at a time, the window is the main subject, the
-  caption and switcher are readable, and the leva panel starts collapsed
+  caption and switcher are readable, the leva panel starts collapsed, and touch
+  drag and pinch still orbit and zoom
 - The page stays near 60 fps on a laptop at the default settings
