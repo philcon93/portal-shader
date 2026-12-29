@@ -1,0 +1,107 @@
+:root {
+  color-scheme: dark;
+  background: #07060c;
+  color: #f3e7d3;
+  font-family: 'Avenir Next', Avenir, 'Segoe UI', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+main,
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+main {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.stage {
+  cursor: grab;
+  touch-action: none;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.switcher {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+}
+
+.switcher button {
+  border: 1px solid rgb(243 231 211 / 0.28);
+  background: rgb(12 10 16 / 0.55);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.switcher button.active {
+  border-color: #f3e7d3;
+  background: rgb(243 231 211 / 0.14);
+}
+
+.caption {
+  position: absolute;
+  left: 24px;
+  bottom: 22px;
+  margin: 0;
+  max-width: min(28rem, calc(100% - 48px));
+  padding: 10px 12px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(18 14 24 / 0.55));
+}
+
+.caption h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-shadow: 0 1px 12px #07060c;
+}
+
+.caption p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.78;
+  text-shadow: 0 1px 10px #07060c;
+}
+
+@media (max-width: 520px) {
+  .switcher {
+    top: auto;
+    bottom: 92px;
+    left: 12px;
+    right: 12px;
+    justify-content: center;
+  }
+
+  .caption {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: none;
+  }
+
+  .caption h1 {
+    font-size: 22px;
+  }
+
+  .caption p {
+    font-size: 13px;
+  }
+}
