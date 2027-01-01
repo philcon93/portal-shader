@@ -21,7 +21,6 @@ import {
   PULSES,
   VARIANT_DEFAULTS,
   cameraDistanceForAspect,
-  cameraZoomForAspect,
   degreesToRadians,
   pointerToNdc,
   type Variant,
@@ -192,19 +191,15 @@ export function applyOrbitSettings(controls: OrbitControls) {
 
 const raycaster = new Raycaster()
 const pointer = new Vector2()
-const ndc = new Vector2()
-const hit = new Vector3()
 const localHit = new Vector3()
 let hoverTarget = 0
 let nextPulse = 0
-let lastPulseAt = -100
 let press: { x: number; y: number; dragged: boolean } | null = null
 const DRAG_PIXELS = 8
 
 function hitPortal(portal: Mesh) {
   const found = raycaster.intersectObject(portal, false)[0]
   if (!found) return null
-  hit.copy(found.point)
   localHit.copy(found.point)
   portal.worldToLocal(localHit)
   const inside =
@@ -212,12 +207,9 @@ function hitPortal(portal: Mesh) {
   return inside ? localHit : null
 }
 
-function addPulse(x: number, y: number, force: boolean) {
-  const tooSoon = values.time - lastPulseAt < 0.18
-  if (tooSoon && !force) return
+function addPulse(x: number, y: number) {
   pulses[nextPulse].set(x, y, 0, values.time)
   nextPulse = (nextPulse + 1) % PULSES
-  lastPulseAt = values.time
 }
 
 /** Hooks hover and click pulses up to the stage. Orbit owns the camera. */
@@ -225,8 +217,7 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
   const setPointer = (event: PointerEvent) => {
     const rect = element.getBoundingClientRect()
     const mapped = pointerToNdc(event.clientX, event.clientY, rect)
-    ndc.set(mapped.x, mapped.y)
-    pointer.copy(ndc)
+    pointer.set(mapped.x, mapped.y)
     raycaster.setFromCamera(pointer, camera)
     const portal = getPortal()
     const local = portal ? hitPortal(portal) : null
@@ -251,7 +242,7 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
     const local = setPointer(event)
     const click = press && !press.dragged
     press = null
-    if (click && local) addPulse(local.x, local.y, true)
+    if (click && local) addPulse(local.x, local.y)
   }
 
   const onCancel = () => {
@@ -272,7 +263,7 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
   const resize = new ResizeObserver(() => {
     const aspect = element.clientWidth / Math.max(1, element.clientHeight)
     camera.aspect = aspect
-    camera.zoom = cameraZoomForAspect()
+    camera.zoom = 1
     camera.updateProjectionMatrix()
   })
   resize.observe(element)

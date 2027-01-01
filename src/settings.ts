@@ -73,10 +73,6 @@ export const VARIANT_DEFAULTS = {
   },
 }
 
-export function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value))
-}
-
 /** Map a pointer on an element into clip space, matching three.js NDC. */
 export function pointerToNdc(
   clientX: number,
@@ -97,10 +93,6 @@ export function cameraDistanceForAspect(aspect: number) {
   if (safe < 0.7) return 6.05
   if (safe < 1) return 4.75
   return 4.45
-}
-
-export function cameraZoomForAspect() {
-  return 1
 }
 
 export function isVariant(value: string): value is Variant {

@@ -9,8 +9,6 @@ import {
   VARIANT_DEFAULTS,
   ORBIT_DEFAULTS,
   cameraDistanceForAspect,
-  cameraZoomForAspect,
-  clamp,
   degreesToRadians,
   isVariant,
   pointerToNdc,
@@ -18,12 +16,6 @@ import {
 } from './settings'
 
 const rect = { left: 10, top: 20, width: 200, height: 100 }
-
-it('keeps a value inside its range', () => {
-  expect(clamp(1.4, 0, 1)).toBe(1)
-  expect(clamp(-2, 0, 1)).toBe(0)
-  expect(clamp(0.4, 0, 1)).toBe(0.4)
-})
 
 it('maps the centre of an element to the origin', () => {
   expect(pointerToNdc(110, 70, rect)).toEqual({ x: 0, y: 0 })
@@ -45,10 +37,6 @@ it('pulls the camera back on a narrow screen', () => {
   expect(cameraDistanceForAspect(0.8)).toBe(4.75)
   expect(cameraDistanceForAspect(0.46)).toBe(6.05)
   expect(cameraDistanceForAspect(0.2)).toBe(6.05)
-})
-
-it('keeps camera zoom at 1', () => {
-  expect(cameraZoomForAspect()).toBe(1)
 })
 
 it('maps keys 1, 2 and 3 to the three portals', () => {
