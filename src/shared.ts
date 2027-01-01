@@ -167,6 +167,7 @@ export const orbit = { controls: null as OrbitControls | null }
 export const portalReady = { current: false }
 
 export function setPortalReady(ready: boolean) {
+  if (portalReady.current === ready) return
   portalReady.current = ready
   if (typeof document === 'undefined') return
   if (ready) document.documentElement.setAttribute('data-portal-ready', 'true')

@@ -1,9 +1,9 @@
 import { levaStore } from 'leva'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { cleanup, render } from 'vitest-browser-react'
 import App from './App'
-import { VARIANT_DEFAULTS } from './settings'
+import { NOISE_SIZE, VARIANT_DEFAULTS } from './settings'
 import { active, applyVariant, colors, orbit, portalReady, pulses, settings, values } from './shared'
 import './style.css'
 
@@ -130,6 +130,57 @@ it('switches portal with the buttons and keys', async () => {
   window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }))
   await expect.poll(() => active.variant).toBe('green')
   await expect.element(screen.getByRole('tab', { name: '3 Green' })).toHaveAttribute('aria-selected', 'true')
+})
+
+it('keeps one noise volume and writes readiness only on variant changes', async () => {
+  // The smaller viewport avoids unnecessary software-rendering work in CI.
+  await page.viewport(390, 844)
+  const storage = vi.spyOn(WebGL2RenderingContext.prototype, 'texStorage3D')
+  const image = vi.spyOn(WebGL2RenderingContext.prototype, 'texImage3D')
+  let writes = 0
+  const observer = new MutationObserver((records) => {
+    writes += records.length
+  })
+  const frames = () =>
+    new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    })
+  const allocations = () => {
+    const counts = [...storage.mock.calls, ...image.mock.calls]
+    return counts.filter(([target, , , width, height, depth]) =>
+      target === WebGL2RenderingContext.TEXTURE_3D &&
+      width === NOISE_SIZE && height === NOISE_SIZE && depth === NOISE_SIZE,
+    ).length
+  }
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-portal-ready'] })
+  try {
+    await mountApp()
+    await expect.poll(allocations).toBeGreaterThan(0)
+    await frames()
+    const first = allocations()
+    const initialWrites = writes
+    await frames()
+    expect(writes).toBe(initialWrites)
+
+    for (const [key, variant] of [['2', 'blue'], ['3', 'green']]) {
+      const before = writes
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+      await expect.poll(() => active.variant).toBe(variant)
+      // The selected tab changes before R3F's material commits. Wait for false → true.
+      await expect.poll(() => writes, { timeout: 10_000 }).toBe(before + 2)
+      await expect.poll(() => document.documentElement.dataset.portalReady).toBe('true')
+      await frames()
+      expect(allocations()).toBe(first)
+    }
+
+    expect(writes - initialWrites).toBe(4)
+    await cleanup()
+    expect(document.documentElement.dataset.portalReady).toBeUndefined()
+  } finally {
+    observer.disconnect()
+    storage.mockRestore()
+    image.mockRestore()
+  }
 })
 
 it('raises hover while the pointer is over the portal', async () => {
