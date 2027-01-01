@@ -1,5 +1,5 @@
 import { STEPS } from '../settings'
-import { finishGlsl, noiseGlsl, vertexShader } from './noise'
+import { finishGlsl, noiseGlsl } from './noise'
 
 /**
  * Molten wall. Dark crust plates, bright cracks and rising heat cover the whole
@@ -7,8 +7,6 @@ import { finishGlsl, noiseGlsl, vertexShader } from './noise'
  *
  * Extra uniforms beyond the shared set: uPattern scales the crack network.
  */
-
-export { vertexShader }
 
 export const fragmentShader = /* glsl */ `
 ${noiseGlsl}

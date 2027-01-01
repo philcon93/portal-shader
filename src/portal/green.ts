@@ -1,5 +1,5 @@
 import { STEPS } from '../settings'
-import { finishGlsl, noiseGlsl, vertexShader } from './noise'
+import { finishGlsl, noiseGlsl } from './noise'
 
 /**
  * Arcane veil. Organic cells crawl across the opening while a lattice of
@@ -7,8 +7,6 @@ import { finishGlsl, noiseGlsl, vertexShader } from './noise'
  *
  * Extra uniforms beyond the shared set: uPattern scales the glyph lattice.
  */
-
-export { vertexShader }
 
 export const fragmentShader = /* glsl */ `
 ${noiseGlsl}

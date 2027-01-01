@@ -93,13 +93,11 @@ export default function App() {
   usePortalControls(variant, setVariant)
   const stage = useRef<HTMLDivElement>(null)
   const portal = useRef<Mesh | null>(null)
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 520px)').matches)
-  const [panelCollapsed, setPanelCollapsed] = useState(narrow)
+  const [panelCollapsed, setPanelCollapsed] = useState(() => window.matchMedia('(max-width: 520px)').matches)
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 520px)')
     const update = () => {
-      setNarrow(query.matches)
       if (query.matches) setPanelCollapsed(true)
     }
     update()
@@ -140,10 +138,6 @@ export default function App() {
     orbitSettings.minDistance = orbitControls.minDistance
     orbitSettings.maxDistance = orbitControls.maxDistance
   }, [orbitControls])
-
-  useEffect(() => {
-    applyVariant(variant)
-  }, [variant])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

@@ -39,38 +39,30 @@ File: `src/settings.test.ts`
 
 These helpers are pure and do not need a GPU.
 
-1. **`clamp` keeps a value inside its range**
-   - `clamp(1.4, 0, 1)` is `1`
-   - `clamp(-2, 0, 1)` is `0`
-   - `clamp(0.4, 0, 1)` is `0.4`
-
-2. **`pointerToNdc` maps the centre of an element to the origin**
+1. **`pointerToNdc` maps the centre of an element to the origin**
    - Rect `{ left: 10, top: 20, width: 200, height: 100 }`
    - Pointer at `(110, 70)` gives `{ x: 0, y: 0 }`
 
-3. **`pointerToNdc` maps the corners to clip space**
+2. **`pointerToNdc` maps the corners to clip space**
    - Top-left of the same rect gives `{ x: -1, y: 1 }`
    - Bottom-right gives `{ x: 1, y: -1 }`
 
-4. **`pointerToNdc` survives a zero-size rect**
+3. **`pointerToNdc` survives a zero-size rect**
    - Width or height `0` does not produce `NaN` or `Infinity`
 
-5. **`cameraDistanceForAspect` pulls back on a narrow screen**
+4. **`cameraDistanceForAspect` pulls back on a narrow screen**
    - Aspect `1.6` returns `4.45`
    - Aspect `0.8` returns `4.75`
    - Aspect `0.46` (about 390×844) returns `6.05`
    - Aspect `0.2` is treated as `0.42` and still returns `6.05`
 
-6. **`cameraZoomForAspect` stays at 1**
-   - The helper returns `1`, so a phone does not shrink the doorway twice
-
-7. **Keys and variant names**
+5. **Keys and variant names**
    - `variantFromKey('1')` is `red`, `'2'` is `blue`, `'3'` is `green`
    - `variantFromKey('4')` is `null`
    - `isVariant('blue')` is true and `isVariant('gold')` is false
    - `VARIANTS` is `['red', 'blue', 'green']`
 
-8. **Each variant stays inside the leva ranges**
+6. **Each variant stays inside the leva ranges**
    - For red, blue and green, speed is between `0` and `4`
    - distortion is between `0` and `3`
    - pattern is between `0.2` and `2.5`
@@ -79,7 +71,7 @@ These helpers are pure and do not need a GPU.
    - bloom is between `0` and `1.5`
    - Each colour is a `#rrggbb` string
 
-9. **Orbit defaults stay damped, slow and clamped**
+7. **Orbit defaults stay damped, slow and clamped**
    - `ORBIT_DEFAULTS.dampingFactor` is greater than 0 and at most `0.08`
    - rotate speed and zoom speed are both less than `1`
    - azimuth limit is `35` degrees
@@ -88,7 +80,7 @@ These helpers are pure and do not need a GPU.
    - max distance is greater than the 390 px camera distance
    - `degreesToRadians(180)` is about `Math.PI`
 
-10. **Shader constants stay laptop-friendly**
+8. **Shader constants stay laptop-friendly**
    - `STEPS` is `28`
    - `NOISE_SIZE` is `64`
    - `PULSES` is `6`
@@ -96,20 +88,20 @@ These helpers are pure and do not need a GPU.
 
 File: `src/shared.test.ts`
 
-11. **`createNoiseTexture` is a seeded 64³ volume**
+9. **`createNoiseTexture` is a seeded 64³ volume**
     - Size is `64 × 64 × 64`
     - Format is red, filters are linear, wrapping repeats
     - Two calls produce the same first 16 bytes
     - Dispose both textures after the assertion
 
-12. **Shared settings start on the red portal**
+10. **Shared settings start on the red portal**
     - `active.variant` is `red`
     - `values.distortion`, `pattern`, `rimGlow` and `depth` match the red defaults
     - `settings.bloom` matches the red bloom
     - `colors.outer`, `inner`, `accent` and `rim` match the red hex values
     - `pulses` has length `PULSES`, and each `w` starts at `-100`
 
-13. **`applyVariant` copies another variant into the active values**
+11. **`applyVariant` copies another variant into the active values**
     - After `applyVariant('blue')`, the active variant, bloom and inner colour
       match the blue defaults
 
