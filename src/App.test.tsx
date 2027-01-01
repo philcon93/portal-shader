@@ -46,7 +46,7 @@ function stageCentre() {
 }
 
 function sendPointer(
-  type: 'pointermove' | 'pointerdown' | 'pointerup',
+  type: 'pointermove' | 'pointerdown' | 'pointerup' | 'pointercancel',
   shift = { x: 0, y: 0 },
 ) {
   const { stage, clientX, clientY } = stageCentre()
@@ -57,7 +57,7 @@ function sendPointer(
     pointerType: 'mouse',
     buttons: type === 'pointerdown' ? 1 : 0,
   })
-  if (type === 'pointerup') window.dispatchEvent(event)
+  if (type === 'pointerup' || type === 'pointercancel') window.dispatchEvent(event)
   else stage.dispatchEvent(event)
 }
 
@@ -154,6 +154,27 @@ it('does not pulse when the pointer is dragged', async () => {
   sendPointer('pointermove', { x: 40, y: 0 })
   sendPointer('pointerup', { x: 40, y: 0 })
   expect(pulses.every((pulse) => pulse.w <= 0)).toBe(true)
+})
+
+it('clears a cancelled portal press and hover without emitting a pulse', async () => {
+  await page.viewport(390, 844)
+  await mountApp()
+  sendPointer('pointerdown')
+  await expect.poll(() => values.hover, { timeout: 5000 }).toBeGreaterThan(0.2)
+  sendPointer('pointercancel')
+  expect(pulses.every((pulse) => pulse.w === -100)).toBe(true)
+  await expect.poll(() => values.hover, { timeout: 5000 }).toBeLessThan(0.1)
+
+  // A subsequent release cannot complete the cancelled press.
+  sendPointer('pointerup')
+  expect(pulses.every((pulse) => pulse.w === -100)).toBe(true)
+
+  // Two immediate, deliberate taps must still each emit a pulse.
+  sendPointer('pointerdown')
+  sendPointer('pointerup')
+  sendPointer('pointerdown')
+  sendPointer('pointerup')
+  expect(pulses.filter((pulse) => pulse.w > -100)).toHaveLength(2)
 })
 
 it('configures orbit controls with damping, no pan and clamped ranges', async () => {

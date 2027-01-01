@@ -253,6 +253,11 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
     if (click && local) addPulse(local.x, local.y, true)
   }
 
+  const onCancel = () => {
+    press = null
+    hoverTarget = 0
+  }
+
   const onLeave = () => {
     hoverTarget = 0
   }
@@ -261,7 +266,7 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
   element.addEventListener('pointerdown', onDown)
   element.addEventListener('pointerleave', onLeave)
   window.addEventListener('pointerup', onUp)
-  window.addEventListener('pointercancel', onUp)
+  window.addEventListener('pointercancel', onCancel)
 
   const resize = new ResizeObserver(() => {
     const aspect = element.clientWidth / Math.max(1, element.clientHeight)
@@ -284,7 +289,7 @@ export function attachInput(element: HTMLElement, getPortal: () => Mesh | null) 
       element.removeEventListener('pointerdown', onDown)
       element.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onUp)
+      window.removeEventListener('pointercancel', onCancel)
     },
   }
 }
