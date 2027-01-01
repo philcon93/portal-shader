@@ -12,9 +12,10 @@ export default function Portal({
   meshRef: (mesh: Mesh | null) => void
   variant: Variant
 }) {
-  const { material, noise } = useMemo(() => {
-    const noise = createNoiseTexture()
-    const material = new ShaderMaterial({
+  // All variants sample the same seeded volume. Keep it for the portal's lifetime.
+  const noise = useMemo(createNoiseTexture, [])
+  const material = useMemo(
+    () => new ShaderMaterial({
       vertexShader,
       fragmentShader: fragmentShaders[variant],
       uniforms: {
@@ -33,18 +34,19 @@ export default function Portal({
         uPulses: { value: pulses },
       },
       side: DoubleSide,
-    })
-    return { material, noise }
-  }, [variant])
+    }),
+    [noise, variant],
+  )
 
   useEffect(
     () => () => {
       setPortalReady(false)
       material.dispose()
-      noise.dispose()
     },
-    [material, noise],
+    [material],
   )
+
+  useEffect(() => () => noise.dispose(), [noise])
 
   useFrame(() => {
     const u = material.uniforms
